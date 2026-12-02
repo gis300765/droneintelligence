@@ -1,3 +1,4 @@
+window.DRONEINTELLIGENCE_SUPABASE = {"url":"https://whwdofboesjxahivthgz.supabase.co","publishableKey":"sb_publishable_pPVA1fibScez3brbSGH22Q_C5NRvYOd"};
 // Empty = same-origin API. Set a backend URL when the API is hosted separately.
 window.DRONEINTELLIGENCE_API_BASE = "";
 
