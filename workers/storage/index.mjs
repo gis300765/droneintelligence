@@ -66,7 +66,10 @@ async function upload(request, env, auth, project) {
     if (error.code === '42501') throw new RequestError(403, 'Tu cuenta no puede subir archivos a este proyecto.');
     requireOk(reserved);
   }
-  const { object_path: path } = await reserved.json();
+  const reservation = await reserved.json();
+  const ledger = Array.isArray(reservation) ? reservation[0] : reservation;
+  const path = project.workspace_id + '/' + project.id + '/' + id;
+  if (ledger?.object_path !== path) throw new RequestError(502, 'La reserva de espacio no se pudo confirmar.');
 
   const { readable, writable } = new FixedLengthStream(size);
   try {
