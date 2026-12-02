@@ -34,7 +34,7 @@ la versión. Mantén el identificador del Site en su manifiesto de hosting.
 
 ## Cuota individual y carga
 
-Cada cuenta obtiene un espacio personal con 1 GB decimal de cuota inicial.
+Cada cuenta obtiene un espacio personal con 10 GB de cuota inicial.
 Ajusta `workspaces.quota_bytes` con acceso administrativo. El usuario puede
 consultar el total, los bytes usados, los reservados y el saldo de sus espacios.
 
