@@ -172,6 +172,10 @@ async function start() {
   submit('sesion', async (values, form) => {
     const data = checked(await client.auth.signInWithPassword({ email: values.get('email').trim(), password: values.get('password') }));
     form.reset();
+    if (data.session && !setup) {
+      location.assign(byId("abrir-plataforma").href);
+      return;
+    }
     await refresh(data.session);
   });
   submit('clave', async (values, form) => {
@@ -179,7 +183,12 @@ async function start() {
     setup = false;
     sessionStorage.removeItem(activationKey);
     form.reset();
-    await refresh(checked(await client.auth.getSession()).session);
+    const { session } = checked(await client.auth.getSession());
+    if (session) {
+      location.assign(byId("abrir-plataforma").href);
+      return;
+    }
+    await refresh(null);
   });
   byId('recuperar').addEventListener('click', (event) => run(async () => {
     const field = byId('sesion').elements.email;
