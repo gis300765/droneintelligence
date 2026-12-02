@@ -1,0 +1,189 @@
+const byId = (id) => document.getElementById(id);
+const status = byId('estado');
+const spaces = byId('espacios');
+const projects = byId('proyectos');
+const bucketName = 'drone-workspaces';
+const config = window.DRONEINTELLIGENCE_SUPABASE;
+const activationKey = 'droneintelligence-password-setup';
+const callback = new URLSearchParams(location.hash.slice(1));
+const callbackType = callback.get('type');
+let setup = ['invite', 'recovery'].includes(callbackType) || sessionStorage.getItem(activationKey) === '1';
+if (setup) sessionStorage.setItem(activationKey, '1');
+
+function show(mode) {
+  for (const id of ['acceso', 'activacion', 'panel']) byId(id).hidden = id !== mode;
+}
+
+function options(select, rows, emptyLabel) {
+  select.replaceChildren(new Option(emptyLabel, ''));
+  for (const row of rows) select.add(new Option(row.name, row.id));
+}
+
+async function run(action, button) {
+  if (button) button.disabled = true;
+  try {
+    status.textContent = '';
+    await action();
+  } catch (error) {
+    status.textContent = error.message || 'No se pudo completar la operación.';
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+function checked(response) {
+  if (response.error) throw response.error;
+  return response.data;
+}
+
+async function start() {
+  if (!config?.url || !/^sb_publishable_[\w-]+$/.test(config?.publishableKey ?? '')) {
+    status.textContent = 'El acceso privado está pendiente de configurar.';
+    return;
+  }
+  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');
+  const client = createClient(config.url, config.publishableKey, { auth: { flowType: 'implicit' } });
+  const bucket = client.storage.from(bucketName);
+  let roles = new Map();
+  let accountRequest = 0;
+  let spaceRequest = 0;
+  let projectRequest = 0;
+  const writable = () => ['admin', 'editor'].includes(roles.get(spaces.value));
+  const path = () => spaces.value && projects.value ? spaces.value + '/' + projects.value : '';
+  const currentUrl = new URL(location.pathname, location.origin).href;
+
+  async function loadFiles() {
+    const request = ++projectRequest;
+    const prefix = path();
+    byId('archivos').replaceChildren();
+    byId('carga').hidden = !prefix || !writable();
+    if (!prefix) return;
+    const rows = checked(await bucket.list(prefix, { limit: 100, sortBy: { column: 'name', order: 'asc' } }));
+    if (request !== projectRequest) return;
+    for (const row of rows.filter((item) => item.id)) {
+      const li = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = row.name.replace(/^[0-9a-f-]{36}-/, '');
+      button.addEventListener('click', () => run(async () => {
+        const data = checked(await bucket.download(prefix + '/' + row.name));
+        const url = URL.createObjectURL(data);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = button.textContent;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }, button));
+      li.append(button);
+      byId('archivos').append(li);
+    }
+    if (!byId('archivos').childElementCount) {
+      const li = document.createElement('li');
+      li.textContent = 'Este proyecto aún no tiene archivos.';
+      byId('archivos').append(li);
+    }
+  }
+
+  async function loadProjects(selected = '') {
+    const request = ++spaceRequest;
+    const spaceId = spaces.value;
+    byId('nuevo').hidden = !writable();
+    options(projects, [], 'Selecciona un proyecto');
+    await loadFiles();
+    if (!spaceId) return;
+    const rows = checked(await client.from('workspace_projects').select('id,name').eq('workspace_id', spaceId).order('name'));
+    if (request !== spaceRequest) return;
+    options(projects, rows, 'Selecciona un proyecto');
+    if (rows.some((row) => row.id === selected)) projects.value = selected;
+    await loadFiles();
+  }
+
+  async function refresh(session) {
+    const request = ++accountRequest;
+    ++spaceRequest;
+    ++projectRequest;
+    show('');
+    roles.clear();
+    options(spaces, [], 'Selecciona un espacio');
+    options(projects, [], 'Selecciona un proyecto');
+    byId('archivos').replaceChildren();
+    if (!session) {
+      show('acceso');
+      if (setup) {
+        setup = false;
+        sessionStorage.removeItem(activationKey);
+        status.textContent = 'El enlace venció o ya fue utilizado. Solicita uno nuevo.';
+      }
+      return;
+    }
+    if (setup) {
+      show('activacion');
+      return;
+    }
+    const rows = checked(await client.from('workspace_members').select('role,workspaces(id,name)').eq('user_id', session.user.id));
+    if (request !== accountRequest) return;
+    roles = new Map(rows.filter((row) => row.workspaces).map((row) => [row.workspaces.id, row.role]));
+    options(spaces, rows.map((row) => row.workspaces).filter(Boolean), 'Selecciona un espacio');
+    show('panel');
+    if (!roles.size) status.textContent = 'Tu cuenta todavía no pertenece a ningún espacio.';
+    if (roles.size === 1) spaces.value = roles.keys().next().value;
+    await loadProjects();
+  }
+
+  function submit(id, action) {
+    byId(id).addEventListener('submit', (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      run(() => action(new FormData(form), form), event.submitter);
+    });
+  }
+
+  submit('sesion', async (values, form) => {
+    const data = checked(await client.auth.signInWithPassword({ email: values.get('email').trim(), password: values.get('password') }));
+    form.reset();
+    await refresh(data.session);
+  });
+  submit('clave', async (values, form) => {
+    checked(await client.auth.updateUser({ password: values.get('password') }));
+    setup = false;
+    sessionStorage.removeItem(activationKey);
+    form.reset();
+    await refresh(checked(await client.auth.getSession()).session);
+  });
+  byId('recuperar').addEventListener('click', (event) => run(async () => {
+    const field = byId('sesion').elements.email;
+    if (!field.reportValidity()) return;
+    checked(await client.auth.resetPasswordForEmail(field.value.trim(), { redirectTo: currentUrl }));
+    status.textContent = 'Si la cuenta existe, recibirás un enlace por correo.';
+  }, event.currentTarget));
+  byId('salir').addEventListener('click', (event) => run(async () => {
+    checked(await client.auth.signOut());
+    await refresh(null);
+  }, event.currentTarget));
+  spaces.addEventListener('change', () => run(loadProjects));
+  projects.addEventListener('change', () => run(loadFiles));
+  submit('nuevo', async (values, form) => {
+    const workspaceId = spaces.value;
+    const name = values.get('nombre').trim();
+    if (!workspaceId || !name || !writable()) return;
+    const row = checked(await client.from('workspace_projects').insert({ workspace_id: workspaceId, name }).select('id').single());
+    form.reset();
+    if (spaces.value === workspaceId) await loadProjects(row.id);
+  });
+  submit('carga', async (values, form) => {
+    const prefix = path();
+    const file = values.get('archivo');
+    if (!prefix || !file?.name || !writable()) return;
+    const safeName = file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._ -]/g, '_').slice(0, 150);
+    checked(await bucket.upload(prefix + '/' + crypto.randomUUID() + '-' + safeName, file, { upsert: false }));
+    form.reset();
+    if (path() === prefix) await loadFiles();
+  });
+
+  client.auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_OUT') setTimeout(() => run(() => refresh(null)), 0);
+  });
+  await refresh(checked(await client.auth.getSession()).session);
+}
+
+run(start);
