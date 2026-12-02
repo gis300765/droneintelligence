@@ -1,7 +1,7 @@
 -- Personal workspaces and an atomic quota ledger for the upload service.
 alter table public.workspaces
   add column personal_owner_id uuid unique references auth.users(id) on delete cascade,
-  add column quota_bytes bigint not null default 1000000000 check (quota_bytes >= 0);
+  add column quota_bytes bigint not null default 10000000000 check (quota_bytes >= 0);
 
 create function public.provision_personal_drone_workspace()
 returns trigger
