@@ -2,7 +2,6 @@ const byId = (id) => document.getElementById(id);
 const status = byId('estado');
 const spaces = byId('espacios');
 const projects = byId('proyectos');
-const bucketName = 'drone-workspaces';
 const config = window.DRONEINTELLIGENCE_SUPABASE;
 const activationKey = 'droneintelligence-password-setup';
 const callback = new URLSearchParams(location.hash.slice(1));
@@ -43,29 +42,49 @@ async function start() {
   }
   const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');
   const client = createClient(config.url, config.publishableKey, { auth: { flowType: 'implicit' } });
-  const bucket = client.storage.from(bucketName);
+  const storageUrl = config.storageApiUrl?.replace(/\/$/, '');
   let roles = new Map();
   let accountRequest = 0;
   let spaceRequest = 0;
   let projectRequest = 0;
   const writable = () => ['admin', 'editor'].includes(roles.get(spaces.value));
-  const path = () => spaces.value && projects.value ? spaces.value + '/' + projects.value : '';
+  let activeSession;
+
+  async function storage(projectId, { id, file } = {}) {
+    if (!storageUrl || !activeSession) throw new Error('No hay una sesión de almacenamiento disponible.');
+    const session = checked(await client.auth.getSession()).session;
+    if (!session) throw new Error('Inicia sesión nuevamente.');
+    const url = new URL(storageUrl + '/projects/' + projectId + '/files' + (id ? '/' + id : ''));
+    if (file) url.searchParams.set('name', file.name);
+    const response = await fetch(url, {
+      method: file ? 'PUT' : 'GET',
+      headers: { Authorization: 'Bearer ' + session.access_token },
+      body: file,
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      throw new Error(result.error ?? 'No se pudo completar la operación.');
+    }
+    return response;
+  }
   const currentUrl = new URL(location.pathname, location.origin).href;
 
   async function loadFiles() {
     const request = ++projectRequest;
-    const prefix = path();
+    const projectId = projects.value;
     byId('archivos').replaceChildren();
-    if (!prefix) return;
-    const rows = checked(await bucket.list(prefix, { limit: 100, sortBy: { column: 'name', order: 'asc' } }));
+    byId('carga').hidden = !projectId || !storageUrl || !writable();
+    byId('almacenamiento-pendiente').hidden = Boolean(storageUrl);
+    if (!projectId || !storageUrl) return;
+    const rows = await (await storage(projectId)).json();
     if (request !== projectRequest) return;
     for (const row of rows.filter((item) => item.id)) {
       const li = document.createElement('li');
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = row.name.replace(/^[0-9a-f-]{36}-/, '');
+      button.textContent = row.filename ?? row.id;
       button.addEventListener('click', () => run(async () => {
-        const data = checked(await bucket.download(prefix + '/' + row.name));
+        const data = await (await storage(projectId, { id: row.id })).blob();
         const url = URL.createObjectURL(data);
         const link = document.createElement('a');
         link.href = url;
@@ -110,6 +129,7 @@ async function start() {
   }
 
   async function refresh(session) {
+    activeSession = session;
     const request = ++accountRequest;
     ++spaceRequest;
     ++projectRequest;
@@ -180,6 +200,16 @@ async function start() {
     const row = checked(await client.from('workspace_projects').insert({ workspace_id: workspaceId, name }).select('id').single());
     form.reset();
     if (spaces.value === workspaceId) await loadProjects(row.id);
+  });
+
+  submit('carga', async (values, form) => {
+    const projectId = projects.value;
+    const file = values.get('archivo');
+    if (!projectId || !file?.size || !writable()) return;
+    if (file.size > 95_000_000) throw new Error('La carga inicial admite archivos de hasta 95 MB.');
+    await storage(projectId, { file });
+    form.reset();
+    if (projects.value === projectId) await loadProjects(projectId);
   });
 
   client.auth.onAuthStateChange((event) => {
