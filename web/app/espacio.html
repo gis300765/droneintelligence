@@ -48,6 +48,11 @@ button{cursor:pointer;width:fit-content}button:disabled{cursor:wait}
 <h2>Almacenamiento</h2><p id="cuota-espacio"></p>
 <h2>Archivos del proyecto</h2>
 <ul id="archivos"></ul>
-<p>La carga se habilitará cuando el servicio de almacenamiento pueda aplicar la cuota.</p>
+<p id="almacenamiento-pendiente">El almacenamiento todavía no está configurado.</p>
+<form id="carga" hidden>
+<label>Archivo <input name="archivo" type="file" required></label>
+<p>Límite de la carga inicial por archivo: 95 MB.</p>
+<button type="submit">Subir archivo</button>
+</form>
 </section>
 </main></body></html>
