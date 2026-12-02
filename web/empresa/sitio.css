@@ -27,3 +27,25 @@
 .hero-copy,.section-heading>p,.platform-features p,.tool-detail>p,.workflow-grid p,.faq-list details p{font-size:1rem;color:#bcbcbc}
 .nav-wrap nav,.button,.text-link,.faq-list summary{font-size:.875rem}
 @media(max-width:650px){.about-purpose{grid-template-columns:1fr}}
+
+.legal-strip{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem 1.3rem;padding:1rem 0;border-top:1px solid #4e5557;color:#e1e7e7;font-size:.875rem}
+.legal-strip a{color:inherit;text-decoration:underline;text-underline-offset:.2em}
+.nav-wrap nav a.nav-sales,.company-header .nav-sales{border:1px solid #a4cecc;border-radius:.35rem;padding:.35rem .72rem;color:#edf5f5}
+.nav-wrap nav{align-items:center}
+.company-header nav{align-items:center}
+.company-sales{background:linear-gradient(110deg,#101919f5,#101919df),url('../landing-assets/project-4.webp') center/cover fixed}
+.sales-layout{display:grid;grid-template-columns:minmax(0, .8fr) minmax(0, 1.2fr);gap:clamp(1rem,5vw,4rem);align-items:start}
+.sales-address{line-height:1.75;overflow-wrap:anywhere}
+.sales-form{color-scheme:light;background:#f4f6f5;color:#172224;margin:0!important}
+.sales-form p{margin:.15rem 0}
+.sales-form a{color:#175358;text-decoration:underline}
+.sales-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.sales-fields label{display:block}
+.sales-fields small{display:block;color:#455254;font-size:.875rem}
+.sales-form input,.sales-form select,.sales-form textarea{color:#172224;background:#fff;border-color:#677677}
+.sales-form .button{background:#183b3d;color:#fff;width:fit-content}
+.sales-form :focus-visible,.legal-strip :focus-visible{outline:3px solid #258488;outline-offset:3px}
+.university-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.university-grid section{margin:0}
+@media(max-width:760px){.sales-layout,.university-grid{grid-template-columns:1fr}}
+@media(max-width:470px){.sales-fields{grid-template-columns:1fr}}

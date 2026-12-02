@@ -7,7 +7,17 @@ if (contact) {
     event.preventDefault();
     const fields = new FormData(contact);
     const subject = 'Consulta de DroneIntelligence: ' + fields.get('motivo');
-    const body = 'Nombre: ' + fields.get('nombre') + '\nCorreo: ' + fields.get('correo') + '\n\n' + fields.get('mensaje');
+    const details = [
+      ['Nombre', 'nombre'], ['Correo', 'correo'], ['Organización', 'organizacion'],
+      ['Teléfono', 'telefono'], ['Presupuesto estimado', 'presupuesto'],
+    ];
+    const body = details
+      .filter(([, key]) => fields.get(key)?.trim())
+      .map(([label, key]) => label + ': ' + fields.get(key).trim())
+      .concat('', fields.get('mensaje').trim())
+      .join('\n');
+    document.querySelector('#contact-status').textContent =
+      'Si tu aplicación de correo no se abre, escribe directamente a founders@droneintelligence.space.';
     location.href = 'mailto:founders@droneintelligence.space?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
   });
 }

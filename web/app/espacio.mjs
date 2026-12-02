@@ -10,7 +10,8 @@ let setup = ['invite', 'recovery'].includes(callbackType) || sessionStorage.getI
 if (setup) sessionStorage.setItem(activationKey, '1');
 
 function show(mode) {
-  for (const id of ['acceso', 'activacion', 'panel']) byId(id).hidden = id !== mode;
+  if (document.body) document.body.dataset.view = mode;
+  for (const id of ['acceso', 'activacion', 'recuperacion', 'panel']) byId(id).hidden = id !== mode;
 }
 
 function options(select, rows, emptyLabel) {
@@ -190,12 +191,29 @@ async function start() {
     }
     await refresh(null);
   });
-  byId('recuperar').addEventListener('click', (event) => run(async () => {
-    const field = byId('sesion').elements.email;
-    if (!field.reportValidity()) return;
-    checked(await client.auth.resetPasswordForEmail(field.value.trim(), { redirectTo: currentUrl }));
+  byId('mostrar-clave').addEventListener('click', (event) => {
+    const input = byId('login-password');
+    const visible = input.type === 'password';
+    input.type = visible ? 'text' : 'password';
+    event.currentTarget.setAttribute('aria-pressed', String(visible));
+    event.currentTarget.querySelector('span').textContent = visible ? 'Ocultar contraseña' : 'Mostrar contraseña';
+  });
+  byId('recuperar').addEventListener('click', () => {
+    status.textContent = '';
+    const email = byId('recuperar-form').elements.email;
+    email.value = byId('sesion').elements.email.value;
+    show('recuperacion');
+    email.focus();
+  });
+  byId('volver-login').addEventListener('click', () => {
+    status.textContent = '';
+    show('acceso');
+    byId('recuperar').focus();
+  });
+  submit('recuperar-form', async (values) => {
+    checked(await client.auth.resetPasswordForEmail(values.get('email').trim(), { redirectTo: currentUrl }));
     status.textContent = 'Si la cuenta existe, recibirás un enlace por correo.';
-  }, event.currentTarget));
+  });
   byId('salir').addEventListener('click', (event) => run(async () => {
     checked(await client.auth.signOut());
     await refresh(null);
