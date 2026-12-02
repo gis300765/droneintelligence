@@ -32,17 +32,27 @@ con el repositorio fuente del Site existente antes de guardar y desplegar
 la versión. Mantén el identificador del Site en su manifiesto de hosting.
 
 
-## Cuota individual y carga
+## Cuota individual y Cloudflare R2
 
-Cada cuenta obtiene un espacio personal con 10 GB de cuota inicial.
-Ajusta `workspaces.quota_bytes` con acceso administrativo. El usuario puede
-consultar el total, los bytes usados, los reservados y el saldo de sus espacios.
+Cada cuenta obtiene un espacio personal con 10 GB de cuota inicial. Los
+archivos del espacio se cuentan según sus bytes reservados y confirmados.
+El Worker recibe la sesión de Supabase, comprueba acceso al proyecto y usa
+un bucket R2 privado con el binding `DRONE_FILES`.
 
-La escritura directa en Storage está desactivada. Antes de habilitar cargas,
-agrega un endpoint autenticado que mida el tamaño real, reserve los bytes,
-suba el objeto con su ruta reservada y marque la reserva como confirmada.
-Un reintento debe usar el mismo identificador y devolver el resultado previo
-si ya fue confirmado. Ante un error o una eliminación, conserva la reserva
-hasta comprobar que el objeto no existe. Reserva y cuota se calculan con un
-bloqueo de fila por espacio. Prueba dos peticiones simultáneas cuyo peso
-combinado exceda el saldo y comprueba que solo una se acepte.
+1. Aplica las tres migraciones ordenadas en un proyecto dedicado.
+2. Crea un bucket R2 privado. Despliega `workers/storage/index.mjs` como Worker,
+   vincula `DRONE_FILES` y configura `APP_ORIGIN`, `SUPABASE_URL`,
+   `SUPABASE_PUBLISHABLE_KEY` y el secreto `SUPABASE_SERVICE_ROLE_KEY`.
+   Esta última variable requiere la clave JWT heredada de service_role.
+3. Configura `storageApiUrl` como la URL HTTPS del Worker en
+   `window.DRONEINTELLIGENCE_SUPABASE`. Las claves de servicio permanecen en el Worker.
+4. Valida con dos cuentas reales. Comprueba escrituras concurrentes que superen
+   juntas el saldo, que lectores no puedan cargar y que usuarios de otro
+   espacio no puedan listar ni descargar un archivo.
+
+La carga inicial transmite archivos de hasta 95 MB con tamaño verificado y
+registra el peso en la cuota. Los ortomosaicos grandes requieren implementar
+la carga multiparte antes del lanzamiento. Una carga con resultado incierto
+conserva su reserva. Para reconciliarla, primero comprueba en R2 si existe el
+objeto y si su tamaño coincide. Confirma la fila si coincide. Si confirmas
+que el objeto ya no existe y la carga terminó, elimina solo la reserva.
