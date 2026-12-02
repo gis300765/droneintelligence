@@ -1,14 +1,3 @@
-for (const button of document.querySelectorAll('[data-drive-video]')) {
-  button.hidden = false;
-  button.addEventListener('click', () => {
-    const frame = document.createElement('iframe');
-    frame.src = 'https://drive.google.com/file/d/' + encodeURIComponent(button.dataset.driveVideo) + '/preview';
-    frame.title = button.dataset.title;
-    frame.allowFullscreen = true;
-    button.replaceWith(frame);
-    frame.focus();
-  }, { once: true });
-}
 const contact = document.querySelector('#contact-form');
 if (contact) {
   contact.hidden = false;

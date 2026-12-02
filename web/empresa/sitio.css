@@ -3,3 +3,7 @@
 @media(max-width:650px){.spec-grid,.contact-grid{grid-template-columns:1fr}}
 
 .media-player [hidden],#contact-form[hidden]{display:none!important}
+
+.company-contact,.company-footer{display:flex;gap:.6rem 1.25rem;flex-wrap:wrap;font-style:normal}.company-contact a,.company-footer a{color:#d1f3e9;text-decoration:underline}.company-footer{padding-block:1.25rem;border-top:1px solid #363b3b}.spec-scroll{overflow-x:auto}.company-table{width:100%;border-collapse:collapse;text-align:left}.company-table th,.company-table td{padding:.7rem;border-bottom:1px solid #464b4b;vertical-align:top}.company-table thead{background:#242929}.company-page main>p{max-width:70ch}
+
+.media-player iframe{min-width:0;display:block;justify-self:stretch}.explorer-image{display:block;max-width:100%;height:auto;border-radius:.6rem}.company-page figure{margin:1.25rem 0 0}.company-page figcaption{color:#c5c9c9;margin-top:.4rem}
