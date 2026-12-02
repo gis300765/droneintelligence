@@ -21,3 +21,5 @@
 
 .academy-feature{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1.25rem;border:1px solid #393c3d;border-radius:1rem;background:#161718;padding:clamp(1rem,3vw,1.5rem)}
 .academy-feature>div{flex:1 1 19rem}.academy-feature h3{margin:0 0 .6rem;font-size:1.25rem}.academy-feature p{max-width:60ch;color:#c5c9c9;font-size:1rem;margin:.5rem 0}
+
+.course-home{display:inline-flex;align-items:center;gap:.65rem;letter-spacing:-.04em}.course-home svg{width:2rem;height:2rem;flex:none}

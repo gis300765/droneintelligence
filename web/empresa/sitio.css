@@ -7,3 +7,23 @@
 .company-contact,.company-footer{display:flex;gap:.6rem 1.25rem;flex-wrap:wrap;font-style:normal}.company-contact a,.company-footer a{color:#d1f3e9;text-decoration:underline}.company-footer{padding-block:1.25rem;border-top:1px solid #363b3b}.spec-scroll{overflow-x:auto}.company-table{width:100%;border-collapse:collapse;text-align:left}.company-table th,.company-table td{padding:.7rem;border-bottom:1px solid #464b4b;vertical-align:top}.company-table thead{background:#242929}.company-page main>p{max-width:70ch}
 
 .media-player iframe{min-width:0;display:block;justify-self:stretch}.explorer-image{display:block;max-width:100%;height:auto;border-radius:.6rem}.company-page figure{margin:1.25rem 0 0}.company-page figcaption{color:#c5c9c9;margin-top:.4rem}
+
+.company-page{background:#0a0a0a}
+.company-page a,.company-contact a,.company-footer a{color:#dedede}
+.company-page .button{background:#303030;border:1px solid #4a4a4a;color:#f6f6f6}
+.company-page :focus-visible,.media-player :focus-visible{outline-color:#c1c8ce}
+.company-header nav>a:first-child,.course-home{display:inline-flex;align-items:center;gap:.65rem;text-decoration:none;letter-spacing:-.04em}
+.company-header nav>a:first-child svg,.course-home svg{width:2rem;height:2rem;flex:none}
+.partner-strip{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.75rem 1.5rem;padding:1.5rem 0;border-block:1px solid #333;color:#c1c8ce;font-size:.9375rem}
+.partner-logo{display:inline-flex;max-width:100%}
+.partner-logo img{display:block;width:11.25rem;height:auto;max-width:100%}
+.about-purpose{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.about-purpose .company-card{margin:0}
+.about-problems{padding-inline-start:1.25rem}
+.about-problems li+li{margin-top:.75rem}
+.platform-demo{padding-block:clamp(2.5rem,6vw,5rem);background:none}
+.platform-demo h2{margin:0 0 clamp(1.25rem,4vw,2.5rem)}
+.site-video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0a0a0a;object-fit:contain}
+.hero-copy,.section-heading>p,.platform-features p,.tool-detail>p,.workflow-grid p,.faq-list details p{font-size:1rem;color:#bcbcbc}
+.nav-wrap nav,.button,.text-link,.faq-list summary{font-size:.875rem}
+@media(max-width:650px){.about-purpose{grid-template-columns:1fr}}
