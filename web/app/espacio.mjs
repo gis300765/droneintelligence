@@ -56,7 +56,6 @@ async function start() {
     const request = ++projectRequest;
     const prefix = path();
     byId('archivos').replaceChildren();
-    byId('carga').hidden = !prefix || !writable();
     if (!prefix) return;
     const rows = checked(await bucket.list(prefix, { limit: 100, sortBy: { column: 'name', order: 'asc' } }));
     if (request !== projectRequest) return;
@@ -87,12 +86,24 @@ async function start() {
   async function loadProjects(selected = '') {
     const request = ++spaceRequest;
     const spaceId = spaces.value;
+    byId('cuota-espacio').textContent = '';
     byId('nuevo').hidden = !writable();
     options(projects, [], 'Selecciona un proyecto');
     await loadFiles();
     if (!spaceId) return;
-    const rows = checked(await client.from('workspace_projects').select('id,name').eq('workspace_id', spaceId).order('name'));
+    const [projectResult, quotaResult] = await Promise.all([
+      client.from('workspace_projects').select('id,name').eq('workspace_id', spaceId).order('name'),
+      client.rpc('workspace_storage_summary', { requested_workspace: spaceId }).maybeSingle(),
+    ]);
+    const rows = checked(projectResult);
+    const quota = checked(quotaResult);
     if (request !== spaceRequest) return;
+    if (quota) {
+      const format = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 });
+      const gb = (value) => format.format(Number(value) / 1e9) + ' GB';
+      byId('cuota-espacio').textContent = gb(quota.used_bytes) + ' usados de ' + gb(quota.quota_bytes)
+        + ' · ' + gb(quota.reserved_bytes) + ' en carga · ' + gb(quota.available_bytes) + ' disponibles';
+    }
     options(projects, rows, 'Selecciona un proyecto');
     if (rows.some((row) => row.id === selected)) projects.value = selected;
     await loadFiles();
@@ -169,15 +180,6 @@ async function start() {
     const row = checked(await client.from('workspace_projects').insert({ workspace_id: workspaceId, name }).select('id').single());
     form.reset();
     if (spaces.value === workspaceId) await loadProjects(row.id);
-  });
-  submit('carga', async (values, form) => {
-    const prefix = path();
-    const file = values.get('archivo');
-    if (!prefix || !file?.name || !writable()) return;
-    const safeName = file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._ -]/g, '_').slice(0, 150);
-    checked(await bucket.upload(prefix + '/' + crypto.randomUUID() + '-' + safeName, file, { upsert: false }));
-    form.reset();
-    if (path() === prefix) await loadFiles();
   });
 
   client.auth.onAuthStateChange((event) => {
