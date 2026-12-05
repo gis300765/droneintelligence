@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login | DroneIntelligence</title>
+<script src="../config.js"></script>
+<script type="module" src="./espacio.mjs?v=login"></script>
+<link rel="stylesheet" href="../empresa/sitio.css">
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#0a0a0a;color:#f4f4f4}
+body{margin:0}main{max-width:48rem;margin:auto;padding:2rem 1rem}a{color:inherit}
+.panel-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.75rem}.panel-actions a{display:inline-block;padding:.5rem .8rem;background:#ededed;color:#151515;border-radius:.375rem;text-decoration:none;font-weight:650}
+section{background:#171717;border:1px solid #444;border-radius:.75rem;padding:1.25rem;margin:1rem 0}
+form{display:grid;gap:.75rem;margin:1rem 0}label{display:grid;gap:.25rem}
+button,input,select{font:inherit;border:1px solid #777;border-radius:.375rem;padding:.5rem;background:#242424;color:inherit}
+button{cursor:pointer;width:fit-content}button:disabled{cursor:wait}
+[hidden]{display:none!important}#estado{min-height:1.5em}li{margin:.5rem 0}
+.workspace-page{min-height:100vh;display:flex;flex-direction:column}
+.workspace-page[data-view]:not([data-view="panel"]){background:linear-gradient(100deg,#09131945,#091319ba),url('../landing-assets/project-4.webp') center/cover fixed}
+.workspace-page main{box-sizing:border-box;width:min(100%,76rem);max-width:none;flex:1;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;padding:clamp(.8rem,5vw,4rem)}
+.workspace-page main>section,.workspace-page #estado,.workspace-brand{box-sizing:border-box;width:min(100%,27rem);margin:0}
+.workspace-page #estado{padding:.35rem .85rem;background:#152226;color:#fff;border-radius:.35rem;overflow-wrap:anywhere}
+.workspace-page #estado:empty{display:none}
+.workspace-brand{display:flex;gap:.6rem;align-items:center;color:white;padding:.65rem 0;font-weight:750;text-decoration:none}
+.workspace-brand svg{width:2rem;height:2rem;flex:none}
+.workspace-page main>section:not(#panel){color-scheme:light;background:#f5f7f6;color:#182326;border:0;padding:clamp(1rem,4vw,2rem)}
+.workspace-page main h1{margin:0;font-size:clamp(1.65rem,4vw,2.25rem)}
+.workspace-page main>section:not(#panel) input,.workspace-page main>section:not(#panel) button{background:white;color:#182326;box-sizing:border-box;max-width:100%;min-width:0}
+.workspace-page main>section:not(#panel) button.auth-submit{width:100%;background:#183b3d;color:white;border-color:#183b3d}
+.auth-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.workspace-page :focus-visible{outline:3px solid #258488;outline-offset:3px}
+.workspace-page[data-view="panel"] main{align-items:center}
+.workspace-page[data-view="panel"] main>section,.workspace-page[data-view="panel"] #estado,.workspace-page[data-view="panel"] .workspace-brand{width:min(100%,48rem)}
+.workspace-page>footer{background:#13181b}
+@media(max-width:650px){.workspace-page main{align-items:center}}
+</style>
+</head>
+<body class="workspace-page" data-view="acceso"><main>
+<a class="workspace-brand" href="../" aria-label="DroneIntelligence, inicio"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="12" fill="#c1c8ce"/><path d="M14 12h11a12 12 0 0 1 0 24H14V12Z" fill="#11151a"/><g fill="#c1c8ce"><circle cx="21" cy="20" r="2.8"/><circle cx="29" cy="20" r="2.8"/><circle cx="21" cy="28" r="2.8"/><circle cx="29" cy="28" r="2.8"/></g></svg><span>droneintelligence</span></a>
+<p id="estado" role="status" aria-live="polite">Preparando el acceso…</p>
+<section id="acceso" hidden>
+<h1>Login</h1><p>Accede al visor de DroneIntelligence.</p>
+<form id="sesion">
+<label>Correo <input name="email" type="email" autocomplete="email" required></label>
+<label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label>
+<div class="auth-actions"><button id="mostrar-clave" type="button" aria-controls="login-password" aria-pressed="false"><span>Mostrar contraseña</span></button><button id="recuperar" type="button">Olvidé mi contraseña</button></div>
+<button class="auth-submit" type="submit">Ingresar</button>
+</form>
+</section>
+<section id="recuperacion" hidden>
+<h1>Recuperar contraseña</h1><p>Te enviaremos instrucciones si el correo está asociado a una cuenta.</p>
+<form id="recuperar-form">
+<label>Correo <input name="email" type="email" autocomplete="email" required></label>
+<button class="auth-submit" type="submit">Solicitar enlace</button>
+<button id="volver-login" type="button">Volver a Login</button>
+</form>
+</section>
+<section id="activacion" hidden>
+<h1>Define tu contraseña</h1>
+<form id="clave">
+<label>Nueva contraseña <input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+<button type="submit">Guardar contraseña</button>
+</form>
+</section>
+<section id="panel" hidden>
+<div class="panel-actions"><a id="abrir-plataforma" href="./?v=7">Abrir plataforma</a><button id="salir" type="button">Cerrar sesión</button></div>
+<h2>Mis espacios</h2>
+<label>Espacio <select id="espacios"></select></label>
+<label>Proyecto <select id="proyectos"></select></label>
+<form id="nuevo" hidden>
+<label>Nombre del proyecto <input name="nombre" maxlength="120" required></label>
+<button type="submit">Crear proyecto</button>
+</form>
+<h2>Almacenamiento</h2><p id="cuota-espacio"></p>
+<h2>Archivos del proyecto</h2>
+<ul id="archivos"></ul>
+<p id="almacenamiento-pendiente">El almacenamiento todavía no está configurado.</p>
+<form id="carga" hidden>
+<label>Archivo <input name="archivo" type="file" required></label>
+<p>Límite de la carga inicial por archivo: 95 MB.</p>
+<button type="submit">Subir archivo</button>
+</form>
+</section>
+</main><footer class="company-shell"><nav class="legal-strip" aria-label="Información legal"><a href="../terminos/">Términos y condiciones</a><a href="../privacidad/">Política de privacidad</a></nav></footer></body></html>

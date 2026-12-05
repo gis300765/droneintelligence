@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plataforma demo | DroneIntelligence</title>
+<style>
+@font-face{font-family:Inter;src:url('../../landing-assets/inter.ttf') format('truetype');font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;font:16px/1.55 Inter,system-ui,sans-serif;background:#0a0a0a;color:#f2f2f2}*{box-sizing:border-box}body{margin:0}a{color:inherit}
+header,main,nav{max-width:72rem;margin:auto;padding:1rem 1.25rem}header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.75rem;align-items:center}header a{font-size:1.3rem;font-weight:700;text-decoration:none}nav{display:flex;flex-wrap:wrap;gap:.5rem;border-block:1px solid #383838}
+button,.button,select,input{font:inherit;color:inherit;background:#222;border:1px solid #595959;border-radius:.5rem;padding:.55rem .85rem}button,.button{cursor:pointer;text-decoration:none;display:inline-block}button:disabled{opacity:.5;cursor:default}button[aria-current="page"],.primary{color:#111;background:#ddd;border-color:#ddd}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid white;outline-offset:3px}
+h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.05em;margin:.25rem 0}h2{letter-spacing:-.03em}p{color:#bcbcbc}label{display:grid;gap:.3rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:1rem}.card{padding:1rem;background:#171717;border:1px solid #383838;border-radius:.75rem}.card img,.map img{width:100%;display:block;object-fit:cover;border-radius:.5rem}.card img{height:9rem}.map{position:relative;margin:1rem 0}.map img{height:clamp(14rem,50vw,29rem)}.map #anterior{position:absolute;inset:0;clip-path:inset(0 50% 0 0)}.row{display:flex;flex-wrap:wrap;align-items:end;gap:.75rem}.stack{display:grid;gap:.75rem}.muted{color:#bcbcbc}li{margin:.45rem 0}input[type=range],progress{width:100%;accent-color:#ddd}section{margin-block:1.25rem}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><a href="../../">DroneIntelligence</a><span>Equipo Norte · Datos de demostración</span></header>
+<nav aria-label="Plataforma">
+<button data-page="proyectos" aria-current="page">Proyectos</button>
+<button data-page="visor">Visor</button>
+<button data-page="analisis">Dashboard de análisis</button>
+<button data-page="almacenamiento">Almacenamiento</button>
+<button data-page="equipo">Equipo</button>
+</nav>
+<main>
+<section id="proyectos">
+<h1>Proyectos</h1><p>Abre un proyecto y selecciona un vuelo por fecha de captura.</p>
+<div id="tarjetas" class="grid"></div>
+<section class="card" aria-labelledby="nombre-proyecto">
+<h2 id="nombre-proyecto"></h2><div class="row"><label>Fecha de captura <select id="vuelos"></select></label>
+<button id="abrir" class="primary" type="button">Abrir en visor</button><button id="mostrar-carga" type="button">Subir vuelo de prueba</button></div>
+<h3>Archivos del vuelo</h3><ul id="lista-archivos"></ul>
+<form id="carga" class="stack" hidden>
+<p>La demo lee el tamaño de los archivos seleccionados en tu navegador. Los archivos no salen de tu dispositivo.</p>
+<label>Fecha de captura <input id="fecha" type="date" required></label>
+<label>Fotos u ortomosaicos <input id="archivos" type="file" accept="image/*,.tif,.tiff" multiple required></label>
+<p id="validacion" role="status"></p><button id="simular" type="submit" class="primary" disabled>Simular carga</button>
+</form>
+</section></section>
+<section id="visor" hidden>
+<h1>Visor</h1><p id="fecha-visor"></p>
+<div class="row"><label>Vuelo <select id="vuelo-visor"></select></label><label>Comparar con <select id="comparar"></select></label></div>
+<div class="map"><img id="actual" alt="Vista aérea del vuelo seleccionado"><img id="anterior" alt="Vista aérea del vuelo de comparación" hidden></div>
+<label id="control-comparacion" hidden>Desliza para comparar <input id="deslizador" type="range" min="0" max="100" value="50"></label>
+<p id="sin-imagen" hidden>Este vuelo de prueba contiene archivos locales. Selecciona un vuelo de ejemplo para abrir una imagen.</p>
+</section>
+<section id="analisis" hidden>
+<h1>Dashboard de análisis</h1><p id="alcance-analisis"></p>
+<div class="grid" id="metricas"></div>
+<p><a class="button" href="../?v=7">Abrir la plataforma GIS</a></p>
+</section>
+<section id="almacenamiento" hidden>
+<h1>Almacenamiento</h1><p>La cuota se comparte entre los miembros del espacio.</p>
+<div class="card"><strong id="cuota"></strong><progress id="medidor" max="10000000000" aria-label="Almacenamiento utilizado"></progress><p id="disponible"></p></div>
+<h2>Uso por proyecto</h2><ul id="uso-proyectos"></ul>
+<h2>Uso por tipo</h2><ul id="uso-tipos"></ul>
+</section>
+<section id="equipo" hidden>
+<h1>Equipo</h1><p>Este espacio usa acceso por invitación.</p>
+<ul><li><strong>Administrador</strong> gestiona el espacio y sus miembros.</li><li><strong>Editor</strong> crea proyectos y sube archivos.</li><li><strong>Lector</strong> consulta proyectos y resultados.</li></ul>
+<a class="button" href="../espacio.html">Abrir acceso por correo</a>
+</section>
+</main>
+<script>
+const byId = (id) => document.getElementById(id);
+const GB = 1e9;
+const limit = 10 * GB;
+const format = new Intl.NumberFormat('es-PE', {maximumFractionDigits: 2});
+const size = (bytes) => bytes > 0 && bytes < 0.01 * GB
+  ? format.format(bytes / 1e6) + ' MB' : format.format(bytes / GB) + ' GB';
+const projects = [
+  {name:'Predio Santa Rosa', location:'Levantamiento agrícola', flights:[
+    {id:'june',date:'2026-06-28',image:1,trees:248,hectares:18.4,photos:1.6*GB,ortho:.9*GB,derived:.2*GB},
+    {id:'may',date:'2026-05-12',image:2,trees:231,hectares:18.4,photos:1.3*GB,ortho:.8*GB,derived:0}]},
+  {name:'Parcela Norte',location:'Monitoreo territorial',flights:[
+    {id:'north',date:'2026-05-28',image:3,trees:114,hectares:9.2,photos:1.6*GB,ortho:.7*GB,derived:.1*GB}]}];
+let projectIndex = 0;
+let flightId = projects[0].flights[0].id;
+const project = () => projects[projectIndex];
+const flight = () => project().flights.find((row) => row.id === flightId);
+const image = (number) => '../../landing-assets/project-' + number + '.webp';
+const date = (value) => new Intl.DateTimeFormat('es-PE',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(value + 'T00:00:00Z'));
+const bytes = (row) => row.photos + row.ortho + row.derived;
+const used = () => projects.flatMap((p) => p.flights).reduce((sum,row) => sum + bytes(row),0);
+const files = () => [...byId('archivos').files];
+const pending = () => files().reduce((sum,file) => sum + file.size,0);
+
+function node(tag,text) {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  return element;
+}
+function show(id) {
+  document.querySelectorAll('nav button').forEach((button) => {
+    if (button.dataset.page === id) button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+    byId(button.dataset.page).hidden = button.dataset.page !== id;
+  });
+  byId(id).querySelector('h1').setAttribute('tabindex','-1');
+  byId(id).querySelector('h1').focus();
+}
+function renderCards() {
+  byId('tarjetas').replaceChildren(...projects.map((p,index) => {
+    const card = node('article','');
+    card.className = 'card';
+    const img = node('img','');
+    img.src = image(p.flights.find((row) => row.image).image);
+    img.alt = 'Vista aérea de ejemplo de ' + p.name;
+    const button = node('button','Ver vuelos');
+    button.setAttribute('aria-label','Ver vuelos de ' + p.name);
+    button.setAttribute('aria-pressed',String(index === projectIndex));
+    button.addEventListener('click',() => {
+      projectIndex = index;
+      flightId = p.flights[0].id;
+      byId('carga').reset();
+      byId('carga').hidden = true;
+      render();
+      byId('vuelos').focus();
+    });
+    card.append(img,node('h2',p.name),node('p',p.location + ' · ' + p.flights.length + ' vuelos'),button);
+    return card;
+  }));
+}
+function validate() {
+  const total = pending();
+  const free = Math.max(0,limit - used());
+  byId('simular').disabled = !files().length || total <= 0 || total > free;
+  byId('validacion').textContent = !files().length ? 'Selecciona archivos para calcular el peso.'
+    : total > free ? 'La carga pesa ' + size(total) + '. Te faltan ' + size(total - free) + '.'
+    : 'La carga pesa ' + size(total) + '. Te quedarán ' + size(free - total) + '.';
+}
+function compare() {
+  const old = project().flights.find((row) => row.id === byId('comparar').value);
+  byId('anterior').hidden = !flight().image || !old;
+  if (old) byId('anterior').src = image(old.image);
+  byId('control-comparacion').hidden = byId('anterior').hidden;
+  byId('anterior').style.clipPath = 'inset(0 ' + (100 - Number(byId('deslizador').value)) + '% 0 0)';
+}
+function render() {
+  const selected = flight();
+  const previousComparison = byId('comparar').value;
+  renderCards();
+  byId('nombre-proyecto').textContent = project().name;
+  for (const id of ['vuelos','vuelo-visor']) {
+    byId(id).replaceChildren(...project().flights.map((row) => new Option(date(row.date),row.id)));
+    byId(id).value = flightId;
+  }
+  byId('lista-archivos').replaceChildren(...(selected.names ?? ['Fotos de dron · ' + size(selected.photos),'Ortomosaico · ' + size(selected.ortho)]).map((name) => node('li',name)));
+  byId('fecha-visor').textContent = project().name + ' · ' + date(selected.date) + ' · Vistas aéreas de ejemplo';
+  byId('actual').hidden = !selected.image;
+  byId('sin-imagen').hidden = Boolean(selected.image);
+  if (selected.image) byId('actual').src = image(selected.image);
+  byId('comparar').replaceChildren(new Option('Sin comparación',''),...project().flights.filter((row) => row.image && row.id !== flightId).map((row) => new Option(date(row.date),row.id)));
+  if ([...byId('comparar').options].some((item) => item.value === previousComparison)) byId('comparar').value = previousComparison;
+  byId('comparar').disabled = !selected.image || byId('comparar').options.length < 2;
+  compare();
+  byId('alcance-analisis').textContent = project().name + ' · ' + date(selected.date);
+  byId('metricas').replaceChildren(...(selected.trees === undefined ? ['Análisis pendiente'] : ['Árboles detectados: ' + selected.trees,'Área del vuelo: ' + format.format(selected.hectares) + ' ha']).map((label) => {
+    const card = node('article',label); card.className = 'card'; return card;
+  }));
+  const consumed = used();
+  byId('cuota').textContent = size(consumed) + ' usados de ' + size(limit);
+  byId('medidor').value = consumed;
+  byId('disponible').textContent = size(limit - consumed) + ' disponibles';
+  byId('uso-proyectos').replaceChildren(...projects.map((p) => node('li',p.name + ' · ' + size(p.flights.reduce((sum,row) => sum + bytes(row),0)))));
+  byId('uso-tipos').replaceChildren(...Object.entries({photos:'Fotos de dron',ortho:'Ortomosaicos',derived:'Archivos derivados'}).map(([key,label]) => node('li',label + ' · ' + size(projects.flatMap((p) => p.flights).reduce((sum,row) => sum + row[key],0)))));
+  validate();
+}
+document.querySelectorAll('nav button').forEach((button) => button.addEventListener('click',() => show(button.dataset.page)));
+for (const id of ['vuelos','vuelo-visor']) byId(id).addEventListener('change',(event) => {
+  flightId = event.target.value;
+  render();
+});
+byId('abrir').addEventListener('click',() => show('visor'));
+byId('comparar').addEventListener('change',compare);
+byId('deslizador').addEventListener('input',compare);
+byId('mostrar-carga').addEventListener('click',() => {
+  byId('carga').hidden = !byId('carga').hidden;
+  if (!byId('carga').hidden) byId('fecha').focus();
+});
+byId('archivos').addEventListener('change',validate);
+byId('carga').addEventListener('submit',(event) => {
+  event.preventDefault();
+  const total = pending();
+  if (!total || total > limit - used()) return;
+  const ortho = files().filter((file) => /\.tiff?$/i.test(file.name)).reduce((sum,file) => sum + file.size,0);
+  flightId = crypto.randomUUID();
+  project().flights.push({id:flightId,date:byId('fecha').value,photos:total-ortho,ortho,derived:0,names:files().map((file) => file.name)});
+  project().flights.sort((a,b) => b.date.localeCompare(a.date));
+  event.currentTarget.reset();
+  event.currentTarget.hidden = true;
+  render();
+  byId('vuelos').focus();
+});
+render();
+</script>
+</body>
+</html>
